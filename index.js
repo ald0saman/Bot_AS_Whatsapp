@@ -39,7 +39,7 @@ client.on("message", async (message) => {
     if (command("ping")) {
         chat.sendStateTyping();
         await message.reply("Pong!");
-    } else if (message.body.toLowerCase() == "kata kata hari ini") {
+    } else if (command("quote")) {
         const fileData = fs.readFileSync("message.json", "utf8");
         const jsonData = JSON.parse(fileData);
         const messageData = jsonData.message_motivasi;
@@ -47,8 +47,6 @@ client.on("message", async (message) => {
 
         chat.sendStateTyping();
         await message.reply(messageData[randomAngka]);
-
-        console.log(messageData[randomAngka]);
     } else {
         if (!message.from.includes("@c.us")) return 1;
 
