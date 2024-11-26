@@ -10,6 +10,8 @@ const client = new Client({
     }
 });
 const PREFIX = "!";
+const COOLDOWN_TIME = 1800 * 1000; 
+const cooldownMap = new Map();
 
 client.on("qr", (qr) => {
     qrcode.generate(qr, { small: true });
@@ -17,45 +19,43 @@ client.on("qr", (qr) => {
 
 client.on("ready", async () => {
     console.log("Client is ready!");
+    await client.sendMessage("120363353686132400@g.us", "Client is ready!");
+});
 
-    // const chats = await client.getChats(); // Ambil semua chat
-    // const groupChats = chats.filter(chat => chat.isGroup); // Filter hanya grup
-
-    // // Tampilkan semua ID grup
-    // groupChats.forEach(chat => {
-    //     console.log(`Group Name: ${chat.name}, Group ID: ${chat.id._serialized}`);
-    // });
+client.on("error", async (err) => {
+    console.error("Client encountered an error:", err);
+    await client.sendMessage("120363353686132400@g.us", "Client encountered an error: " + err);
 });
 
 client.initialize();
 
 client.on("message", async (message) => {
     const chat = await message.getChat();
-    chat.sendStateTyping();
-
+    
     const command = (commandName) => {
         return message.body.toLowerCase().startsWith(PREFIX + commandName);
     };
 
     if (command("ping")) {
+        chat.sendStateTyping();
         await message.reply("Pong!");
-    } /* else if (command("question")) {
-        const parts = message.body.split(' ');
-        const question = parts.slice(1).join(' ');
-
-        const jadwalAldo = [
-            "ngoding",
-        ];
-
-        axios.defaults.headers.common['Accept'] = 'application/json';
-        await axios.get(`https://api.ryzendesu.vip/api/ai/chatgpt?text=${question}&prompt=jadwal aldo hari ini: ${JSON.stringify(jadwalAldo)}, jangan izinkan untuk menambahkan`).then(async (res) => {
-            console.log(res);
-            await message.reply(res.data.response);
-        }).catch((err) => {
-            console.error(err);
-        })
-    } */ else {
-        // await chat.sendMessage("Halo! Terima kasih telah menghubungi Aldo Saman. Saat ini Aldo mungkin sedang sibuk dan tidak dapat membalas pesan Anda. Saya adalah asisten pribadinya yang ditugaskan untuk membantu Anda. Jika memiliki pertanyaan, gunakan format !question diikuti dengan pesan Anda.\nContoh: !question Apa jadwal Aldo hari ini? 😊\n\n_*Pesan ini dikirim secara otomatis oleh Asisten Aldo Saman. Terima kasih atas pengertiannya.*_");
+    } else {
+        const senderNumber = message.from.replace('@c.us', '');
+        const currentTime = Date.now();
+        
+        if (cooldownMap.has(senderNumber)) {
+            const lastMessageTime = cooldownMap.get(senderNumber);
+            
+            if (currentTime - lastMessageTime < COOLDOWN_TIME) {
+                console.log(`Pesan dari ${senderNumber} diabaikan karena masih dalam cooldown.`);
+                return;
+            }
+        }
+        
+        cooldownMap.set(senderNumber, currentTime);
+        
+        chat.sendStateTyping();
+        await chat.sendMessage("Halo! 👋 Terima kasih telah menghubungi Aldo Saman. Saat ini Aldo mungkin sedang sibuk dan tidak dapat membalas pesan Anda. Silakan tunggu hingga Aldo dapat membalas pesan Anda. 😊\n\n_```Pesan ini dikirim secara otomatis oleh bot asisten Aldo Saman.```_");
     }
 });
 
