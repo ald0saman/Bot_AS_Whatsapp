@@ -59,7 +59,7 @@ client.on("message", async (message) => {
     }
 });
 
-cron.schedule("0 8 * * *", async () => {
+cron.schedule("0 9 * * *", async () => {
     const fileData = fs.readFileSync("message.json", "utf8");
     const jsonData = JSON.parse(fileData);
     const messageData = jsonData.message_selamat_pagi;
