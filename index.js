@@ -40,6 +40,8 @@ client.on("message", async (message) => {
         chat.sendStateTyping();
         await message.reply("Pong!");
     } else {
+        if (!message.from.includes("@c.us")) return 1;
+
         const senderNumber = message.from.replace('@c.us', '');
         const currentTime = Date.now();
         
