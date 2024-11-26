@@ -45,6 +45,8 @@ client.on("message", async (message) => {
         const messageData = jsonData.message_motivasi;
         const randomAngka = Math.floor(Math.random() * messageData.length + 1);
 
+        console.log(messageData[randomAngka]);
+
         chat.sendStateTyping();
         await message.reply(messageData[randomAngka]);
     } else {
