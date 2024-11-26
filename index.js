@@ -40,7 +40,7 @@ client.on("message", async (message) => {
         chat.sendStateTyping();
         await message.reply("Pong!");
     } else if (command("quote")) {
-        const fileData = fs.readFileSync("./message.json", "utf8");
+        const fileData = fs.readFileSync("/home/as-server-01/Bot_AS_Whatsapp/message.json", "utf8");
         const jsonData = JSON.parse(fileData);
         const messageData = jsonData.message_motivasi;
         const randomAngka = Math.floor(Math.random() * messageData.length + 1);
@@ -72,7 +72,7 @@ client.on("message", async (message) => {
 });
 
 cron.schedule("0 7 * * *", async () => {
-    const fileData = fs.readFileSync("./message.json", "utf8");
+    const fileData = fs.readFileSync("/home/as-server-01/Bot_AS_Whatsapp/message.json", "utf8");
     const jsonData = JSON.parse(fileData);
     const messageData = jsonData.message_selamat_pagi;
     const randomAngka = Math.floor(Math.random() * messageData.length + 1);
