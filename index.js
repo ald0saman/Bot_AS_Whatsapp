@@ -1,80 +1,66 @@
-const cron = require("node-cron");
-const fs = require("fs");
-const qrcode = require("qrcode-terminal");
-const { Client, LocalAuth } = require("whatsapp-web.js");
-const { default: axios } = require("axios");
+// QR Code Terminal
+const qrcode = require('qrcode-terminal');
+
+// Whatsapp Web JS
+const { Client, LocalAuth } = require('whatsapp-web.js');
+
+// MySQL
+const db = require("./database/mysql");
+
 const client = new Client({
     authStrategy: new LocalAuth(),
     puppeteer: {
         args: ['--no-sandbox', '--disable-setuid-sandbox']
     }
 });
-const PREFIX = "!";
-const COOLDOWN_TIME = 1800 * 1000; 
-const cooldownMap = new Map();
 
-client.on("qr", (qr) => {
+const PREFIX = "!";
+
+client.on('qr', (qr) => {
     qrcode.generate(qr, { small: true });
 });
 
 client.on("ready", async () => {
     console.log("Client is ready!");
-    await client.sendMessage("120363353686132400@g.us", "Client is ready!");
 });
 
 client.on("error", async (err) => {
     console.error("Client encountered an error:", err);
-    await client.sendMessage("120363353686132400@g.us", "Client encountered an error: " + err);
 });
 
-client.initialize();
-
-client.on("message", async (message) => {
-    const chat = await message.getChat();
-    
-    const command = (commandName) => {
-        return message.body.toLowerCase().startsWith(PREFIX + commandName);
-    };
-
-    if (command("ping")) {
-        chat.sendStateTyping();
-        await message.reply("Pong!");
-    } else if (command("quote")) {
-        const fileData = fs.readFileSync("/home/as-server-01/Bot_AS_Whatsapp/message.json", "utf8");
-        const jsonData = JSON.parse(fileData);
-        const messageData = jsonData.message_motivasi;
-        const randomAngka = Math.floor(Math.random() * messageData.length + 1);
-
-        console.log(messageData[randomAngka]);
-
-        chat.sendStateTyping();
-        await message.reply(messageData[randomAngka]);
-    } else {
-        if (!message.from.includes("@c.us")) return 1;
-
-        const senderNumber = message.from.replace('@c.us', '');
-        const currentTime = Date.now();
+client.on('message', async (message) => {
+    if (message.body.startsWith(PREFIX)) {
+        const args = message.body.slice(1).split(" ");
+        const commandName = args[0].toLowerCase();
         
-        if (cooldownMap.has(senderNumber)) {
-            const lastMessageTime = cooldownMap.get(senderNumber);
-            
-            if (currentTime - lastMessageTime < COOLDOWN_TIME) {
-                console.log(`Pesan dari ${senderNumber} diabaikan karena masih dalam cooldown.`);
-                return;
-            }
+        try {
+            const command = require(`./commands/${commandName}.js`);
+            await command.execute(message, args, db);
+        } catch {
+            message.reply("❌ Perintah tersebut tidak tersedia.");
         }
-        
-        cooldownMap.set(senderNumber, currentTime);
-        
-        chat.sendStateTyping();
-        await chat.sendMessage("Halo! 👋 Terima kasih telah menghubungi Aldo Saman. Saat ini Aldo mungkin sedang sibuk dan tidak dapat membalas pesan Anda. Silakan tunggu hingga Aldo dapat membalas pesan Anda. 😊\n\n_```Pesan ini dikirim secara otomatis oleh bot asisten Aldo Saman.```_");
+    } else if (message.body.toLowerCase() === "info mk") {
+        const command = require(`./commands/mk.js`);
+        await command.execute(message, ["mk", "show"], db);
+    } else if (message.body.toLowerCase() === "info mk besok") {
+        const command = require(`./commands/mk.js`);
+        await command.execute(message, ["mk", "show", "besok"], db);
+    } else {
+        const messageBody = message.body.toLowerCase();
+
+        db.query("SELECT * FROM chat_keyword WHERE keyword = ? ORDER BY id DESC LIMIT 1", [messageBody], (err, rows) => {
+            if (err) return console.log(err);
+            if (rows.length === 0) return;
+
+            const data = rows[0];
+
+            db.query("UPDATE chat_keyword SET count_used = count_used + 1 WHERE id = ?", [data.id], (err2) => {
+                if (err2) return console.log(err2);
+
+                message.reply(data.reply);
+            });
+        });
     }
 });
 
-cron.schedule("0 7 * * *", async () => {
-    const fileData = fs.readFileSync("/home/as-server-01/Bot_AS_Whatsapp/message.json", "utf8");
-    const jsonData = JSON.parse(fileData);
-    const messageData = jsonData.message_selamat_pagi;
-    const randomAngka = Math.floor(Math.random() * messageData.length + 1);
-    await client.sendMessage("6282343014320-1616721919@g.us", messageData[randomAngka]);
-});
+client.initialize();
